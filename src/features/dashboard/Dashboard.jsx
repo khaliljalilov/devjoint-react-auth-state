@@ -11,87 +11,67 @@ function DashboardContent() {
   const { state, dispatch } = useDashboard();
   const navigate = useNavigate();
 
-  // Mock API-dən datanın çəkilməsi
   useEffect(() => {
     dispatch({ type: DASHBOARD_ACTIONS.FETCH_START });
-    
     itemService.getItems()
-      .then((data) => {
-        dispatch({ type: DASHBOARD_ACTIONS.FETCH_SUCCESS, payload: data });
-      })
-      .catch((err) => {
-        dispatch({ type: DASHBOARD_ACTIONS.SET_ERROR, payload: 'Məlumat çəkilərkən xəta baş verdi.' });
-      });
+      .then((data) => dispatch({ type: DASHBOARD_ACTIONS.FETCH_SUCCESS, payload: data }))
+      .catch(() => dispatch({ type: DASHBOARD_ACTIONS.SET_ERROR, payload: 'Xəta baş verdi.' }));
   }, [dispatch]);
 
-  // Optimistic Delete Əməliyyatı
   const handleDeleteItem = async (id) => {
     const previousItems = [...state.items];
-
     dispatch({ type: DASHBOARD_ACTIONS.DELETE_ITEM, payload: id });
-
     try {
       await itemService.deleteItem(id);
-    } catch (error) {
+    } catch {
       dispatch({ type: DASHBOARD_ACTIONS.FETCH_SUCCESS, payload: previousItems });
-      alert('Silinmə alınmadı, məlumat bərpa olundu!');
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
-  };
-
   return (
-    <div className="container" style={{ maxWidth: '500px' }}>
-      <h2>Dashboard</h2>
-      
-      <div className="card">
-        <p>İstifadəçi: <strong>{user?.username}</strong></p>
+    <div className="container dashboard-container">
+      <div className="dashboard-header">
+        <div>
+          <h2>Xoş gəldiniz, <span>{user?.username}</span> 👋</h2>
+          <p className="text-muted">Bugün üçün planlarınız nələrdir?</p>
+        </div>
+        <button onClick={() => { logout(); navigate('/login'); }} className="logout-icon-btn" title="Çıxış">
+          Çıxış Et
+        </button>
       </div>
 
-      <div className="card" style={{ textAlign: 'left' }}>
-        <h3>Məlumat Siyahısı (Mock API + Optimistic UI)</h3>
-        {state.loading ? (
-          <p>Yüklənir...</p>
-        ) : (
-          <ul style={{ listStyle: 'none', marginTop: '0.5rem' }}>
-            {state.items.map((item) => (
-              <li 
-                key={item.id} 
-                style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between', 
-                  alignItems: 'center',
-                  padding: '0.4rem 0',
-                  borderBottom: '1px solid #eee'
-                }}
-              >
-                <span>{item.title}</span>
-                <button 
-                  onClick={() => handleDeleteItem(item.id)}
-                  style={{ 
-                    width: 'auto', 
-                    padding: '0.2rem 0.5rem', 
-                    margin: 0, 
-                    backgroundColor: '#dc2626',
-                    fontSize: '0.8rem'
-                  }}
-                >
-                  Sil
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
+      <div className="card task-card">
         <AddItemForm />
-      </div>
 
-      <button type="button" onClick={handleLogout} className="logout-btn">
-        Çıxış et
-      </button>
+        <div className="task-list-container">
+          <div className="list-header">
+            <h3>Aktiv Tapşırıqlar</h3>
+            <span className="badge">{state.items.length}</span>
+          </div>
+
+          {state.loading ? (
+            <div className="loading-state">Yüklənir...</div>
+          ) : state.items.length === 0 ? (
+            <div className="empty-state">
+              <p>Hələ heç bir tapşırıq yoxdur. İlk tapşırığınızı əlavə edin!</p>
+            </div>
+          ) : (
+            <ul>
+              {state.items.map((item) => (
+                <li key={item.id}>
+                  <div className="task-content">
+                    <div className="checkbox-circle"></div>
+                    <span>{item.title}</span>
+                  </div>
+                  <button onClick={() => handleDeleteItem(item.id)} className="delete-btn">
+                    Sil
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

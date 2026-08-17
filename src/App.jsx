@@ -1,5 +1,5 @@
-import AppRouter from './routes/AppRouter';
-import './assets/style.css';
+﻿import AppRouter from './routes/AppRouter';
+import './index.css';
 
 export default function App() {
   return <AppRouter />;

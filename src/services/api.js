@@ -1,27 +1,41 @@
-import axios from 'axios';
+﻿import axios from 'axios';
 
 export const api = axios.create({
   baseURL: 'http://localhost:3001',
 });
 
-// Request: Tokenin sorğulara əlavə edilməsi
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
+  const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
+
+  if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
   return config;
 });
 
-// Response: Token vaxtı bitdikdə (401) idarəetmə
+let responseInterceptorRegistered = false;
+
 export const setupAxiosInterceptors = (logoutCallback) => {
+  if (responseInterceptorRegistered) {
+    return;
+  }
+
+  responseInterceptorRegistered = true;
+
   api.interceptors.response.use(
     (response) => response,
     (error) => {
       if (error.response && error.response.status === 401) {
-        logoutCallback(); // State və localStorage tam təmizlənir
-        window.location.href = '/login'; // Infinite loop-un qarşısını almaq üçün sərt keçid
+        if (typeof logoutCallback === 'function') {
+          logoutCallback();
+        }
+
+        if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+          window.location.assign('/login');
+        }
       }
+
       return Promise.reject(error);
     }
   );

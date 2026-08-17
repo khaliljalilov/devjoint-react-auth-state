@@ -1,47 +1,64 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+﻿import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { setupAxiosInterceptors } from '../../services/api';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  // Səhifə yenilənəndə sessiyanın qorunması üçün ilkin dəyər localStorage-dən oxunur
-  const [token, setToken] = useState(() => localStorage.getItem('token') || null);
+  const [token, setToken] = useState(() => {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+
+    return window.localStorage.getItem('token') || null;
+  });
+
   const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem('user');
+    if (typeof window === 'undefined') {
+      return null;
+    }
+
+    const savedUser = window.localStorage.getItem('user');
     return savedUser ? JSON.parse(savedUser) : null;
   });
 
-  // Login funksiyası: Token və istifadəçi məlumatını saxlayır
-  const login = (userData, authToken) => {
-    localStorage.setItem('token', authToken);
-    localStorage.setItem('user', JSON.stringify(userData));
+  const login = useCallback((userData, authToken) => {
+    window.localStorage.setItem('token', authToken);
+    window.localStorage.setItem('user', JSON.stringify(userData));
     setToken(authToken);
     setUser(userData);
-  };
+  }, []);
 
-  // Logout funksiyası: Bütün həssas məlumatları tam təmizləyir
   const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    window.localStorage.removeItem('token');
+    window.localStorage.removeItem('user');
     setToken(null);
     setUser(null);
   }, []);
 
-  const value = {
-    user,
-    token,
-    isAuthenticated: !!token,
-    login,
-    logout,
-  };
+  useEffect(() => {
+    setupAxiosInterceptors(logout);
+  }, [logout]);
+
+  const value = useMemo(
+    () => ({
+      user,
+      token,
+      isAuthenticated: !!token,
+      login,
+      logout,
+    }),
+    [login, logout, token, user]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// Xüsusi hook: Auth mühitini istifadə etmək üçün
 export function useAuth() {
   const context = useContext(AuthContext);
+
   if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
+
   return context;
 }
