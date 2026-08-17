@@ -1,13 +1,12 @@
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 
 export default function Dashboard() {
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    // Yaddaşın tam təmizlənməsi
-    localStorage.removeItem('token');
-    
-    // Login səhifəsinə yönləndirmə
+    logout();
     navigate('/login', { replace: true });
   };
 
@@ -15,10 +14,13 @@ export default function Dashboard() {
     <div className="container">
       <h2>Dashboard</h2>
       <div className="card">
-        <p>Qorunan sahəyə uğurla daxil oldunuz.</p>
+        <p>Xoş gəldiniz, <strong>{user?.username || 'İstifadəçi'}</strong>!</p>
+        <p style={{ fontSize: '0.85rem', color: '#666', marginTop: '0.5rem' }}>
+          Sessiyanız fəaldır və refresh zamanı sıfırlanmır.
+        </p>
       </div>
       <button type="button" onClick={handleLogout} className="logout-btn">
-        Çıxış et
+        Çıxış et (Logout)
       </button>
     </div>
   );

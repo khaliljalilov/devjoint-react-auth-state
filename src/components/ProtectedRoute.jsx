@@ -1,10 +1,11 @@
 import { Navigate, Outlet } from 'react-router-dom';
+import { useAuth } from '../features/auth/AuthContext';
 
 export default function ProtectedRoute() {
-  const token = localStorage.getItem('token');
+  const { isAuthenticated } = useAuth();
 
-  if (!token) {
-    // replace={true} tarixçəni əvəz edir, beləliklə geri düyməsi tələyə salmır
+  // Istifadəçi daxil olmayıbsa, login səhifəsinə yönləndirilir
+  if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
