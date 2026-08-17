@@ -26,3 +26,4 @@ VITE_APP_NAME=FullFeaturedReactApp
 VITE_DEBUG=false
 
 After changing env files, restart the dev server (`npm run dev`). Do not commit secrets or credentials to the repository.
+ 
