@@ -3,21 +3,21 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { DashboardProvider, useDashboard } from './DashboardContext';
 import { DASHBOARD_ACTIONS } from './dashboardReducer';
+import AddItemForm from './AddItemForm';
 
 function DashboardContent() {
   const { user, logout } = useAuth();
   const { state, dispatch } = useDashboard();
   const navigate = useNavigate();
 
-  // Test üçün ilkin məlumatın yuklənməsi simulyasiyası
+  // İlkin məlumat simulyasiyası
   useEffect(() => {
     dispatch({ type: DASHBOARD_ACTIONS.FETCH_START });
     
-    // Asinkron data sorğusu simulyasiyası
     const timer = setTimeout(() => {
       const mockData = [
-        { id: 1, title: 'Modul 1: React Router tənzimləmələri' },
-        { id: 2, title: 'Modul 2: Global State və Reducer inteqrasiyası' },
+        { id: 1, title: 'Modul 1: React Router tənzimləmələri (Təcili)' },
+        { id: 2, title: 'Modul 2: Global State və Reducer inteqrasiyası (Cari)' },
       ];
       dispatch({ type: DASHBOARD_ACTIONS.FETCH_SUCCESS, payload: mockData });
     }, 500);
@@ -25,16 +25,6 @@ function DashboardContent() {
     return () => clearTimeout(timer);
   }, [dispatch]);
 
-  // Yeni element əlavə edilməsi
-  const handleAddItem = () => {
-    const newItem = {
-      id: Date.now(),
-      title: `Yeni tapşırıq ${state.items.length + 1}`,
-    };
-    dispatch({ type: DASHBOARD_ACTIONS.ADD_ITEM, payload: newItem });
-  };
-
-  // Elementin silinməsi
   const handleDeleteItem = (id) => {
     dispatch({ type: DASHBOARD_ACTIONS.DELETE_ITEM, payload: id });
   };
@@ -53,7 +43,7 @@ function DashboardContent() {
       </div>
 
       <div className="card" style={{ textAlign: 'left' }}>
-        <h3>Məlumat Siyahısı (Global State)</h3>
+        <h3>Məlumat Siyahısı</h3>
         {state.loading ? (
           <p>Yüklənir...</p>
         ) : (
@@ -86,9 +76,9 @@ function DashboardContent() {
             ))}
           </ul>
         )}
-        <button onClick={handleAddItem} style={{ marginTop: '1rem' }}>
-          + Yeni Element Əlavə Et
-        </button>
+
+        {/* Validasiyalı Form Komponenti */}
+        <AddItemForm />
       </div>
 
       <button type="button" onClick={handleLogout} className="logout-btn">
@@ -98,8 +88,7 @@ function DashboardContent() {
   );
 }
 
-// Sub-tree üçün mərkəzi provider wrapper
-export default function DashboardPage() {
+export default function Dashboard() {
   return (
     <DashboardProvider>
       <DashboardContent />
