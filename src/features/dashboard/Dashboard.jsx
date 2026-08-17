@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { DashboardProvider, useDashboard } from './DashboardContext';
 import { DASHBOARD_ACTIONS } from './dashboardReducer';
+import { itemService } from '../../services/itemService';
 import AddItemForm from './AddItemForm';
 
 function DashboardContent() {
@@ -10,23 +11,35 @@ function DashboardContent() {
   const { state, dispatch } = useDashboard();
   const navigate = useNavigate();
 
-  // İlkin məlumat simulyasiyası
+  // Mock API-dən datanın çəkilməsi
   useEffect(() => {
     dispatch({ type: DASHBOARD_ACTIONS.FETCH_START });
     
-    const timer = setTimeout(() => {
-      const mockData = [
-        { id: 1, title: 'Modul 1: React Router tənzimləmələri (Təcili)' },
-        { id: 2, title: 'Modul 2: Global State və Reducer inteqrasiyası (Cari)' },
-      ];
-      dispatch({ type: DASHBOARD_ACTIONS.FETCH_SUCCESS, payload: mockData });
-    }, 500);
-
-    return () => clearTimeout(timer);
+    itemService.getItems()
+      .then((data) => {
+        dispatch({ type: DASHBOARD_ACTIONS.FETCH_SUCCESS, payload: data });
+      })
+      .catch((err) => {
+        dispatch({ type: DASHBOARD_ACTIONS.SET_ERROR, payload: 'Məlumat çəkilərkən xəta baş verdi.' });
+      });
   }, [dispatch]);
 
-  const handleDeleteItem = (id) => {
+  // Optimistic Delete Əməliyyatı
+  const handleDeleteItem = async (id) => {
+    // 1. Köhnə state-i saxlayırıq (Rollback üçün)
+    const previousItems = [...state.items];
+
+    // 2. Optimistic Update: Dərhal UI-dan silirik
     dispatch({ type: DASHBOARD_ACTIONS.DELETE_ITEM, payload: id });
+
+    try {
+      // 3. API sorğusunu fonda göndəririk
+      await itemService.deleteItem(id);
+    } catch (error) {
+      // 4. Xəta baş verərsə Rollback edirik (Köhnə state-i bərpa edirik)
+      dispatch({ type: DASHBOARD_ACTIONS.FETCH_SUCCESS, payload: previousItems });
+      alert('Silinmə alınmadı, məlumat bərpa olundu!');
+    }
   };
 
   const handleLogout = () => {
@@ -43,7 +56,7 @@ function DashboardContent() {
       </div>
 
       <div className="card" style={{ textAlign: 'left' }}>
-        <h3>Məlumat Siyahısı</h3>
+        <h3>Məlumat Siyahısı (Mock API + Optimistic UI)</h3>
         {state.loading ? (
           <p>Yüklənir...</p>
         ) : (
@@ -77,7 +90,6 @@ function DashboardContent() {
           </ul>
         )}
 
-        {/* Validasiyalı Form Komponenti */}
         <AddItemForm />
       </div>
 

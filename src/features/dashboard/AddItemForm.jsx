@@ -1,38 +1,41 @@
 import { useForm } from '../../hooks/useForm';
 import { useDashboard } from './DashboardContext';
 import { DASHBOARD_ACTIONS } from './dashboardReducer';
+import { itemService } from '../../services/itemService';
 
-// Validasiya qaydaları
 const validateItemForm = (values) => {
   const errors = {};
-
   if (!values.title || !values.title.trim()) {
     errors.title = 'Başlıq daxil edilməlidir';
-  } else if (values.title.trim().length < 3) {
-    errors.title = 'Başlıq ən azı 3 simvol olmalıdır';
   }
-
-  if (!values.category) {
-    errors.category = 'Kategoriya seçilməlidir';
-  }
-
   return errors;
 };
 
 export default function AddItemForm() {
   const { dispatch } = useDashboard();
-
   const { values, errors, touched, handleChange, handleBlur, handleSubmit, resetForm } =
-    useForm({ title: '', category: '' }, validateItemForm);
+    useForm({ title: '' }, validateItemForm);
 
-  const onSubmit = (formData) => {
-    const newItem = {
-      id: Date.now(),
-      title: `${formData.title} (${formData.category})`,
-    };
+  const onSubmit = async (formData) => {
+    const tempId = String(Date.now());
+    const tempItem = { id: tempId, title: formData.title };
 
-    dispatch({ type: DASHBOARD_ACTIONS.ADD_ITEM, payload: newItem });
+    // 1. Optimistic Update: Dərhal ekrana keçici ID ilə əlavə edirik
+    dispatch({ type: DASHBOARD_ACTIONS.ADD_ITEM, payload: tempItem });
     resetForm();
+
+    try {
+      // 2. Serverə gondəririk (json-server özü real ID generasiya edir)
+      const savedItem = await itemService.createItem({ title: formData.title });
+
+      // 3. Keçici elementi silib, serverdən gələn real ID-li elementi state-ə yazırıq
+      dispatch({ type: DASHBOARD_ACTIONS.DELETE_ITEM, payload: tempId });
+      dispatch({ type: DASHBOARD_ACTIONS.ADD_ITEM, payload: savedItem });
+    } catch (error) {
+      // 4. Xəta olarsa Rollback edirik (keçici elementi silirik)
+      dispatch({ type: DASHBOARD_ACTIONS.DELETE_ITEM, payload: tempId });
+      alert('Əlavə edilərkən xəta baş verdi!');
+    }
   };
 
   return (
@@ -41,7 +44,7 @@ export default function AddItemForm() {
         <input
           type="text"
           name="title"
-          placeholder="Tapşırıq başlığı"
+          placeholder="Yeni tapşırıq daxil edin"
           value={values.title}
           onChange={handleChange}
           onBlur={handleBlur}
@@ -59,32 +62,8 @@ export default function AddItemForm() {
         )}
       </div>
 
-      <div style={{ marginBottom: '0.8rem', textAlign: 'left' }}>
-        <select
-          name="category"
-          value={values.category}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          style={{
-            width: '100%',
-            padding: '0.5rem',
-            border: touched.category && errors.category ? '1px solid #dc2626' : '1px solid #ccc',
-            borderRadius: '4px',
-          }}
-        >
-          <option value="">Kategoriya seçin</option>
-          <option value="Təcili">Təcili</option>
-          <option value="Cari">Cari</option>
-        </select>
-        {touched.category && errors.category && (
-          <span style={{ color: '#dc2626', fontSize: '0.75rem', display: 'block', marginTop: '0.2rem' }}>
-            {errors.category}
-          </span>
-        )}
-      </div>
-
-      <button type="submit" style={{ marginTop: '0.5rem' }}>
-        Əlavə et (Validasiyalı)
+      <button type="submit">
+        Əlavə et (Optimistic)
       </button>
     </form>
   );
