@@ -26,17 +26,13 @@ function DashboardContent() {
 
   // Optimistic Delete Əməliyyatı
   const handleDeleteItem = async (id) => {
-    // 1. Köhnə state-i saxlayırıq (Rollback üçün)
     const previousItems = [...state.items];
 
-    // 2. Optimistic Update: Dərhal UI-dan silirik
     dispatch({ type: DASHBOARD_ACTIONS.DELETE_ITEM, payload: id });
 
     try {
-      // 3. API sorğusunu fonda göndəririk
       await itemService.deleteItem(id);
     } catch (error) {
-      // 4. Xəta baş verərsə Rollback edirik (Köhnə state-i bərpa edirik)
       dispatch({ type: DASHBOARD_ACTIONS.FETCH_SUCCESS, payload: previousItems });
       alert('Silinmə alınmadı, məlumat bərpa olundu!');
     }
